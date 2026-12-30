@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Remote Mouse Pro</title>
+<style>
+  :root {
+    --slate-deep: #0b1220;
+    --slate-top: #0f172a;
+    --slate-card: #162033;
+    --slate-border: #26344b;
+    --lower-bg: #1c2434;
+    --key-bg: #263147;
+    --key-active: #38bdf8;
+    --key-text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--slate-deep);
+    color: var(--key-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    touch-action: manipulation;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  /* ---------- Top Status Header ---------- */
+  .topbar {
+    height: 46px;
+    flex-shrink: 0;
+    background: var(--slate-top);
+    border-bottom: 1px solid var(--slate-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.65);
+    flex-shrink: 0;
+  }
+  .dot.ok {
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+  }
+  .dot.wait {
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+  }
+
+  .status-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+    min-width: 0;
+  }
+  .status-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .status-sub {
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .chip-btn {
+    border: 1px solid var(--slate-border);
+    background: var(--slate-card);
+    color: var(--key-text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .chip-btn:active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+  }
+  .chip-btn.accent {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  /* ---------- Zone 1: Executive Dark Slate Touchpad + Side Rocker ---------- */
+  .upper-zone {
+    flex: 1 1 54%;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    background: var(--slate-top);
+    padding: 8px 8px 6px 8px;
+    gap: 6px;
+  }
+
+  .pad-row {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .touchpad {
+    flex: 1;
+    position: relative;
+    border-radius: 16px;
+    border: 1px solid var(--slate-border);
+    background-color: #111b2e;
+    background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+    background-size: 22px 22px;
+    touch-action: none;
+    overflow: hidden;
+  }
+
+  .pad-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    font-size: 10px;
+    color: rgba(148, 163, 184, 0.55);
+    letter-spacing: 0.4px;
+    pointer-events: none;
+  }
+
+  .pad-badge {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-size: 10px;
+    color: rgba(56, 189, 248, 0.78);
+    background: rgba(15, 23, 42, 0.65);
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    pointer-events: none;
+  }
+
+  .touch-ripple {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    margin-left: -17px;
+    margin-top: -17px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: rgba(56, 189, 248, 0.14);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+  }
+
+  /* Side Volume / Scroll Rocker */
+  .side-rocker {
+    width: 48px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .rocker-btn {
+    height: 38px;
+    border-radius: 12px;
+    border: 1px solid var(--slate-border);
+    background: var(--slate-card);
+    color: var(--key-text);
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .rocker-btn:active {
+    background: var(--accent);
+    color: #0b1220;
+    border-color: var(--accent);
+  }
+
+  .scroll-strip {
+    flex: 1;
+    border-radius: 12px;
+    border: 1px solid var(--slate-border);
+    background: linear-gradient(180deg, #142036 0%, #0f172a 50%, #142036 100%);
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: rgba(148, 163, 184, 0.55);
+    font-size: 9px;
+    letter-spacing: 0.6px;
+  }
+  .scroll-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: center;
+  }
+  .scroll-lines span {
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.35);
+  }
+
+  /* Mouse Click Bar */
+  .click-bar {
+    height: 44px;
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 1fr 64px 1fr;
+    gap: 8px;
+  }
+
+  .mouse-btn {
+    border-radius: 12px;
+    border: 1px solid var(--slate-border);
+    background: var(--slate-card);
+    color: var(--key-text);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .mouse-btn:active, .mouse-btn.holding {
+    background: var(--accent);
+    color: #0b1220;
+    border-color: var(--accent);
+  }
+  .mouse-btn.mid {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* ---------- Zone 2: Executive Lower Tone (Media + Shortcuts + Keyboard) ---------- */
+  .lower-zone {
+    flex: 0 0 auto;
+    background: var(--lower-bg);
+    border-top: 2px solid #2b3a54;
+    padding: 6px 6px 8px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .media-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr) 1.3fr;
+    gap: 4px;
+  }
+
+  .shortcut-row {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+  .shortcut-row::-webkit-scrollbar { display: none; }
+
+  .pill {
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #1a2436;
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pill:active, .pill.active {
+    background: var(--accent);
+    color: #0b1220;
+    border-color: var(--accent);
+  }
+  .pill.media {
+    width: 100%;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+
+  /* Built-in On-Screen Keyboard */
+  .keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 2px;
+  }
+
+  .kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .key {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid #36455f;
+    background: var(--key-bg);
+    color: var(--key-text);
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  }
+  .key:active, .key.active {
+    background: var(--key-active);
+    color: #0b1220;
+    transform: translateY(1px);
+  }
+  .key.fn {
+    flex: 1.45;
+    font-size: 11px;
+    background: #1f2a3e;
+    color: #cbd5e1;
+  }
+  .key.space {
+    flex: 4.5;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .key.enter {
+    flex: 1.75;
+    background: #0284c7;
+    border-color: #38bdf8;
+    font-size: 11px;
+  }
+
+  /* ---------- Connect / PIN Modal ---------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 10, 20, 0.86);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 50;
+  }
+  .modal-backdrop.hidden { display: none; }
+
+  .modal {
+    width: 100%;
+    max-width: 340px;
+    background: #131d31;
+    border: 1px solid #2c3e5a;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+  .modal h2 {
+    margin: 0 0 4px 0;
+    font-size: 17px;
+  }
+  .modal p {
+    margin: 0 0 14px 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .field label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .field input {
+    width: 100%;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #0b1220;
+    color: #f8fafc;
+    padding: 0 12px;
+    font-size: 14px;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .modal-btn {
+    width: 100%;
+    height: 42px;
+    border: none;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 6px;
+  }
+  .modal-btn.primary {
+    background: var(--accent);
+    color: #0b1220;
+  }
+  .modal-btn.secondary {
+    background: #1f2b40;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+  }
+  .modal-error {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #fca5a5;
+    min-height: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div id="statusDot" class="dot"></div>
+      <div class="status-text">
+        <span class="status-title">Remote Mouse Pro</span>
+        <span id="statusSub" class="status-sub">Not connected • Tap Connect</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="chip-btn" id="btnQR">QR</button>
+      <button class="chip-btn accent" id="btnConnect">Connect</button>
+    </div>
+  </header>
+
+  <!-- Upper Zone: Touchpad + Volume/Scroll Rocker -->
+  <main class="upper-zone">
+    <div class="pad-row">
+      <div id="touchpad" class="touchpad">
+        <div id="padBadge" class="pad-badge">1.4x • Drag OFF</div>
+        <div class="pad-hint">1F Move / Tap • 2F Scroll • Hold Drag</div>
+        <div id="ripple" class="touch-ripple"></div>
+      </div>
+
+      <aside class="side-rocker">
+        <button class="rocker-btn" data-media="vol_up">V+</button>
+        <div id="scrollStrip" class="scroll-strip">
+          <div class="scroll-lines">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div>SCR</div>
+        </div>
+        <button class="rocker-btn" data-media="vol_down">V−</button>
+      </aside>
+    </div>
+
+    <div class="click-bar">
+      <button class="mouse-btn" id="btnLeft">LEFT</button>
+      <button class="mouse-btn mid" id="btnDrag">DRAG</button>
+      <button class="mouse-btn" id="btnRight">RIGHT</button>
+    </div>
+  </main>
+
+  <!-- Lower Zone: Media, Shortcuts & Full Keyboard -->
+  <section class="lower-zone">
+    <div class="media-row">
+      <button class="pill media" data-media="prev">⏮</button>
+      <button class="pill media" data-media="play_pause">⏯</button>
+      <button class="pill media" data-media="next">⏭</button>
+      <button class="pill media" data-media="mute">🔇</button>
+      <button class="pill media" id="btnArrowsToggle">← ↑ ↓ →</button>
+    </div>
+
+    <div class="shortcut-row" id="shortcutRow">
+      <button class="pill" data-key="esc">Esc</button>
+      <button class="pill" data-combo="ctrl+c">Ctrl+C</button>
+      <button class="pill" data-combo="ctrl+v">Ctrl+V</button>
+      <button class="pill" data-combo="ctrl+z">Ctrl+Z</button>
+      <button class="pill" data-combo="alt+tab">Alt+Tab</button>
+      <button class="pill" data-key="win">Win</button>
+      <button class="pill" data-key="tab">Tab</button>
+      <button class="pill" data-key="enter">Enter</button>
+      <button class="pill" data-combo="ctrl+a">Ctrl+A</button>
+      <button class="pill" data-combo="ctrl+s">Ctrl+S</button>
+      <button class="pill" data-key="delete">Del</button>
+    </div>
+
+    <div id="keyboard" class="keyboard"></div>
+  </section>
+</div>
+
+<!-- Connect & 4-Digit PIN Modal -->
+<div id="connectModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>Connect to Windows PC</h2>
+    <p>Phone aur PC same Wi-Fi par rakhein. PC server QR scan karein ya IP aur 4-digit PIN enter karein.</p>
+    <div class="row-2">
+      <div class="field">
+        <label>PC IP Address</label>
+        <input id="inputIp" type="text" placeholder="192.168.1.10" inputmode="decimal" />
+      </div>
+      <div class="field">
+        <label>Port</label>
+        <input id="inputPort" type="number" value="8765" inputmode="numeric" />
+      </div>
+    </div>
+    <div class="field">
+      <label>4-Digit PIN Lock</label>
+      <input id="inputPin" type="password" maxlength="4" placeholder="1234" inputmode="numeric" />
+    </div>
+    <button class="modal-btn primary" id="modalConnectBtn">Connect Securely</button>
+    <button class="modal-btn secondary" id="modalQrBtn">Scan QR Code</button>
+    <div id="modalError" class="modal-error"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------------- Persistence ----------------
+  const LS = {
+    ip: "rmp_ip",
+    port: "rmp_port",
+    pin: "rmp_pin",
+    sens: "rmp_sens"
+  };
+
+  let ws = null;
+  let authed = false;
+  let dragLocked = false;
+  let shiftOn = false;
+  let numMode = false;
+  let arrowsMode = false;
+  let sens = parseFloat(localStorage.getItem(LS.sens) || "1.4");
+  let pingTimer = null;
+  let lastPingTs = 0;
+
+  // ---------------- DOM ----------------
+  const statusDot = document.getElementById("statusDot");
+  const statusSub = document.getElementById("statusSub");
+  const modal = document.getElementById("connectModal");
+  const modalError = document.getElementById("modalError");
+  const inputIp = document.getElementById("inputIp");
+  const inputPort = document.getElementById("inputPort");
+  const inputPin = document.getElementById("inputPin");
+  const touchpad = document.getElementById("touchpad");
+  const scrollStrip = document.getElementById("scrollStrip");
+  const ripple = document.getElementById("ripple");
+  const padBadge = document.getElementById("padBadge");
+  const btnDrag = document.getElementById("btnDrag");
+  const keyboardEl = document.getElementById("keyboard");
+
+  inputIp.value = localStorage.getItem(LS.ip) || "";
+  inputPort.value = localStorage.getItem(LS.port) || "8765";
+  inputPin.value = localStorage.getItem(LS.pin) || "";
+
+  function haptic(ms = 12) {
+    if (window.AndroidBridge && AndroidBridge.vibrate) {
+      AndroidBridge.vibrate(ms);
+    }
+  }
+
+  function updatePadBadge() {
+    padBadge.textContent = `${sens.toFixed(1)}x • Drag ${dragLocked ? "ON" : "OFF"}`;
+  }
+  updatePadBadge();
+
+  function setStatus(state, text) {
+    statusDot.className = "dot" + (state === "ok" ? " ok" : state === "wait" ? " wait" : "");
+    statusSub.textContent = text;
+  }
+
+  function send(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(obj));
+    }
+  }
+
+  // ---------------- WebSocket Connect + 4-Digit PIN Auth ----------------
+  function connect(ip, port, pin) {
+    ip = (ip || "").trim();
+    port = (port || "8765").trim();
+    pin = (pin || "").trim();
+
+    if (!ip) {
+      modalError.textContent = "PC IP address enter karein ya QR scan karein.";
+      return;
+    }
+    if (!/^\d{4}$/.test(pin)) {
+      modalError.textContent = "Valid 4-digit PIN enter karein.";
+      return;
+    }
+
+    localStorage.setItem(LS.ip, ip);
+    localStorage.setItem(LS.port, port);
+    localStorage.setItem(LS.pin, pin);
+
+    if (ws) {
+      try { ws.close(); } catch (_) {}
+      ws = null;
+    }
+    if (pingTimer) {
+      clearInterval(pingTimer);
+      pingTimer = null;
+    }
+
+    authed = false;
+    modalError.textContent = "";
+    setStatus("wait", `Connecting ${ip}:${port}...`);
+
+    const url = `ws://${ip}:${port}`;
+    try {
+      ws = new WebSocket(url);
+    } catch (e) {
+      setStatus("err", "Invalid address");
+      modalError.textContent = "Invalid IP/Port format.";
+      return;
+    }
+
+    ws.onopen = () => {
+      send({ t: "auth", pin });
+    };
+
+    ws.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch (_) { return; }
+      if (msg.t === "auth_ok") {
+        authed = true;
+        haptic(25);
+        modal.classList.add("hidden");
+        setStatus("ok", `Connected • ${ip}`);
+        pingTimer = setInterval(() => {
+          lastPingTs = performance.now();
+          send({ t: "ping" });
+        }, 4000);
+      } else if (msg.t === "auth_fail") {
+        authed = false;
+        haptic(40);
+        setStatus("err", "Wrong PIN");
+        modalError.textContent = "Wrong 4-digit PIN! PC screen se check karein.";
+        ws.close();
+      } else if (msg.t === "pong") {
+        const ms = Math.max(1, Math.round(performance.now() - lastPingTs));
+        setStatus("ok", `Connected • ${ip} (${ms} ms)`);
+      }
+    };
+
+    ws.onerror = () => {
+      if (!authed) {
+        modalError.textContent = "PC server unreachable. Same Wi-Fi aur Firewall check karein.";
+      }
+      setStatus("err", "Connection error");
+    };
+
+    ws.onclose = () => {
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      if (authed) {
+        setStatus("err", "Disconnected • Tap Connect");
+      }
+      authed = false;
+    };
+  }
+
+  // QR Callback from MainActivity.kt
+  // Expected formats: "rmp://192.168.1.10:8765?pin=1234" or JSON {"ip":"...","port":8765,"pin":"1234"}
+  window.onNativeQR = (raw) => {
+    try {
+      let ip = "", port = "8765", pin = "";
+      if (raw.startsWith("{")) {
+        const data = JSON.parse(raw);
+        ip = data.ip || "";
+        port = String(data.port || 8765);
+        pin = String(data.pin || "");
+      } else if (raw.startsWith("rmp://")) {
+        const u = new URL(raw.replace("rmp://", "http://"));
+        ip = u.hostname;
+        port = u.port || "8765";
+        pin = u.searchParams.get("pin") || "";
+      }
+      if (ip && pin) {
+        inputIp.value = ip;
+        inputPort.value = port;
+        inputPin.value = pin;
+        connect(ip, port, pin);
+      } else {
+        modal.classList.remove("hidden");
+        modalError.textContent = "Invalid Remote Mouse Pro QR code.";
+      }
+    } catch (_) {
+      modal.classList.remove("hidden");
+      modalError.textContent = "Could not parse QR code.";
+    }
+  };
+
+  window.onAndroidBack = () => {
+    if (!modal.classList.contains("hidden") && authed) {
+      modal.classList.add("hidden");
+      return true;
+    }
+    return false;
+  };
+
+  function triggerQR() {
+    haptic(10);
+    if (window.AndroidBridge && AndroidBridge.scanQR) {
+      AndroidBridge.scanQR();
+    } else {
+      modalError.textContent = "QR scanner Android APK mein kaam karega.";
+    }
+  }
+
+  document.getElementById("btnQR").onclick = triggerQR;
+  document.getElementById("modalQrBtn").onclick = triggerQR;
+  document.getElementById("btnConnect").onclick = () => {
+    modalError.textContent = "";
+    modal.classList.remove("hidden");
+  };
+  document.getElementById("modalConnectBtn").onclick = () => {
+    connect(inputIp.value, inputPort.value, inputPin.value);
+  };
+
+  // Auto-open modal on startup or auto-connect if saved
+  if (inputIp.value && /^\d{4}$/.test(inputPin.value)) {
+    connect(inputIp.value, inputPort.value, inputPin.value);
+  } else {
+    modal.classList.remove("hidden");
+  }
+
+  // ---------------- Zero-Lag Touchpad (Move, Tap, Double-Tap, 2F Scroll) ----------------
+  let lastTouch = null;
+  let lastTwoY = null;
+  let touchStartTime = 0;
+  let totalMoved = 0;
+  let twoFinger = false;
+  let pendingDx = 0;
+  let pendingDy = 0;
+  let pendingScroll = 0;
+  let rafScheduled = false;
+
+  function flushMotion() {
+    rafScheduled = false;
+    if (!authed) {
+      pendingDx = pendingDy = pendingScroll = 0;
+      return;
+    }
+    if (pendingDx !== 0 || pendingDy !== 0) {
+      send({ t: "m", dx: Math.round(pendingDx), dy: Math.round(pendingDy) });
+      pendingDx = 0;
+      pendingDy = 0;
+    }
+    if (pendingScroll !== 0) {
+      send({ t: "s", dy: Math.round(pendingScroll) });
+      pendingScroll = 0;
+    }
+  }
+
+  function scheduleFlush() {
+    if (!rafScheduled) {
+      rafScheduled = true;
+      requestAnimationFrame(flushMotion);
+    }
+  }
+
+  function showRipple(clientX, clientY) {
+    const r = touchpad.getBoundingClientRect();
+    ripple.style.left = (clientX - r.left) + "px";
+    ripple.style.top = (clientY - r.top) + "px";
+    ripple.style.opacity = "1";
+  }
+
+  touchpad.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      twoFinger = false;
+      const t = e.touches[0];
+      lastTouch = { x: t.clientX, y: t.clientY };
+      touchStartTime = Date.now();
+      totalMoved = 0;
+      showRipple(t.clientX, t.clientY);
+    } else if (e.touches.length === 2) {
+      twoFinger = true;
+      lastTwoY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    }
+  }, { passive: false });
+
+  touchpad.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    if (e.touches.length === 1 && !twoFinger && lastTouch) {
+      const t = e.touches[0];
+      const dx = (t.clientX - lastTouch.x) * sens;
+      const dy = (t.clientY - lastTouch.y) * sens;
+      lastTouch = { x: t.clientX, y: t.clientY };
+      totalMoved += Math.abs(dx) + Math.abs(dy);
+      pendingDx += dx;
+      pendingDy += dy;
+      showRipple(t.clientX, t.clientY);
+      scheduleFlush();
+    } else if (e.touches.length === 2 && lastTwoY !== null) {
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const delta = (midY - lastTwoY) * 1.6;
+      lastTwoY = midY;
+      pendingScroll += delta;
+      scheduleFlush();
+    }
+  }, { passive: false });
+
+  touchpad.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    ripple.style.opacity = "0";
+    if (e.touches.length === 0) {
+      const dt = Date.now() - touchStartTime;
+      if (!twoFinger && dt < 220 && totalMoved < 10) {
+        haptic(10);
+        send({ t: "c", b: "left" });
+      }
+      lastTouch = null;
+      lastTwoY = null;
+      twoFinger = false;
+    }
+  }, { passive: false });
+
+  // Dedicated Scroll Strip
+  let lastStripY = null;
+  scrollStrip.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    lastStripY = e.touches[0].clientY;
+  }, { passive: false });
+  scrollStrip.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    const y = e.touches[0].clientY;
+    if (lastStripY !== null) {
+      pendingScroll += (lastStripY - y) * 1.8;
+      lastStripY = y;
+      scheduleFlush();
+    }
+  }, { passive: false });
+  scrollStrip.addEventListener("touchend", () => { lastStripY = null; });
+
+  // Mouse Click Buttons
+  document.getElementById("btnLeft").addEventListener("click", () => {
+    haptic(14);
+    send({ t: "c", b: "left" });
+  });
+  document.getElementById("btnRight").addEventListener("click", () => {
+    haptic(14);
+    send({ t: "c", b: "right" });
+  });
+  btnDrag.addEventListener("click", () => {
+    haptic(18);
+    dragLocked = !dragLocked;
+    btnDrag.classList.toggle("holding", dragLocked);
+    updatePadBadge();
+    send({ t: dragLocked ? "md" : "mu", b: "left" });
+  });
+
+  // Media & Volume Buttons
+  document.querySelectorAll("[data-media]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      haptic(12);
+      send({ t: "media", a: btn.dataset.media });
+    });
+  });
+
+  // Shortcut Pills
+  document.getElementById("shortcutRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".pill");
+    if (!btn) return;
+    haptic(12);
+    if (btn.dataset.key) {
+      send({ t: "k", k: btn.dataset.key });
+    } else if (btn.dataset.combo) {
+      send({ t: "combo", c: btn.dataset.combo });
+    }
+  });
+
+  // Arrows Toggle
+  document.getElementById("btnArrowsToggle").addEventListener("click", (e) => {
+    haptic(12);
+    arrowsMode = !arrowsMode;
+    e.currentTarget.classList.toggle("active", arrowsMode);
+    renderKeyboard();
+  });
+
+  // ---------------- Built-in Keyboard ----------------
+  const ROWS_ALPHA = [
+    ["q","w","e","r","t","y","u","i","o","p"],
+    ["a","s","d","f","g","h","j","k","l"],
+    ["SHIFT","z","x","c","v","b","n","m","BKSP"],
+    ["123","SPACE","ENTER"]
+  ];
+  const ROWS_NUM = [
+    ["1","2","3","4","5","6","7","8","9","0"],
+    ["@","#","$","%","&","*","-","+","=","("],
+    ["SHIFT",")","!","?",":",";","/",".",",","BKSP"],
+    ["ABC","SPACE","ENTER"]
+  ];
+  const ROWS_ARROWS = [
+    ["HOME","↑","END","PGUP"],
+    ["←","↓","→","PGDN"],
+    ["ESC","TAB","DEL","BKSP"],
+    ["ABC","SPACE","ENTER"]
+  ];
+
+  function renderKeyboard() {
+    keyboardEl.innerHTML = "";
+    const rows = arrowsMode ? ROWS_ARROWS : (numMode ? ROWS_NUM : ROWS_ALPHA);
+    rows.forEach((row) => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "kb-row";
+      row.forEach((label) => {
+        const k = document.createElement("button");
+        k.className = "key";
+        let display = label;
+        if (label === "SHIFT") {
+          k.classList.add("fn");
+          if (shiftOn) k.classList.add("active");
+          display = "⇧";
+        } else if (label === "BKSP") {
+          k.classList.add("fn");
+          display = "⌫";
+        } else if (label === "SPACE") {
+          k.classList.add("space");
+          display = "SPACE";
+        } else if (label === "ENTER") {
+          k.classList.add("enter");
+          display = "ENTER";
+        } else if (label === "123" || label === "ABC") {
+          k.classList.add("fn");
+        } else if (label.length === 1 && /^[a-z]$/.test(label)) {
+          display = shiftOn ? label.toUpperCase() : label;
+        }
+        k.textContent = display;
+
+        k.addEventListener("click", () => {
+          haptic(8);
+          if (label === "SHIFT") {
+            shiftOn = !shiftOn;
+            renderKeyboard();
+          } else if (label === "123") {
+            numMode = true; arrowsMode = false;
+            renderKeyboard();
+          } else if (label === "ABC") {
+            numMode = false; arrowsMode = false;
+            document.getElementById("btnArrowsToggle").classList.remove("active");
+            renderKeyboard();
+          } else if (label === "BKSP") {
+            send({ t: "k", k: "backspace" });
+          } else if (label === "ENTER") {
+            send({ t: "k", k: "enter" });
+          } else if (label === "SPACE") {
+            send({ t: "k", k: "space" });
+          } else if (label === "ESC") {
+            send({ t: "k", k: "esc" });
+          } else if (label === "TAB") {
+            send({ t: "k", k: "tab" });
+          } else if (label === "DEL") {
+            send({ t: "k", k: "delete" });
+          } else if (label === "↑") {
+            send({ t: "k", k: "up" });
+          } else if (label === "↓") {
+            send({ t: "k", k: "down" });
+          } else if (label === "←") {
+            send({ t: "k", k: "left" });
+          } else if (label === "→") {
+            send({ t: "k", k: "right" });
+          } else if (label === "HOME") {
+            send({ t: "k", k: "home" });
+          } else if (label === "END") {
+            send({ t: "k", k: "end" });
+          } else if (label === "PGUP") {
+            send({ t: "k", k: "pageup" });
+          } else if (label === "PGDN") {
+            send({ t: "k", k: "pagedown" });
+          } else {
+            const ch = (shiftOn && /^[a-z]$/.test(label)) ? label.toUpperCase() : label;
+            send({ t: "text", s: ch });
+            if (shiftOn) {
+              shiftOn = false;
+              renderKeyboard();
+            }
+          }
+        });
+        rowEl.appendChild(k);
+      });
+      keyboardEl.appendChild(rowEl);
+    });
+  }
+  renderKeyboard();
+})();
+</script>
+</body>
+</html>
